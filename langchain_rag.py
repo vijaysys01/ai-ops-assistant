@@ -50,7 +50,7 @@ prompt = ChatPromptTemplate.from_messages([
     ("human", "<context>\n{context}\n</context>\n\nQuestion: {question}")
 ])
 
-llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", temperature=0)
+llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
 
 # 6. Build the end-to-end LCEL RAG Chain
 rag_chain = (

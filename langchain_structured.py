@@ -18,7 +18,7 @@ class ComplaintTicket(BaseModel):
     )
 
 # 2. Initialize Gemini and bind the Pydantic schema
-llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", temperature=0)
+llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite")
 structured_llm = llm.with_structured_output(ComplaintTicket)
 
 # 3. Create the prompt template
