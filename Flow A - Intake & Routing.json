@@ -1,0 +1,293 @@
+{
+  "name": "Flow A - Intake & Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Customer Complaint Intake",
+        "formDescription": "Submit an operational issue or customer complaint",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "complaint_text",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "urgency",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "low"
+                  },
+                  {
+                    "option": "high"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        144
+      ],
+      "id": "5fd5f9bf-3cbd-4ae6-9538-93c3ebe6dab5",
+      "name": "On form submission",
+      "webhookId": "af5ee239-3f39-4cc6-a1c1-720cea933665"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://httpbin.org/post",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "complaint_text",
+              "value": "={{ $json.complaint_text }}"
+            },
+            {
+              "name": "urgency",
+              "value": "={{ $json.urgency }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        0,
+        144
+      ],
+      "id": "2c8b27ad-18c7-4ce4-bcc8-988635078121",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b3e6fc39-d22d-40e8-a620-656380c61932",
+              "leftValue": "={{ $json.json.urgency }}",
+              "rightValue": "=high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        256,
+        144
+      ],
+      "id": "f09847a5-14d8-4969-a5b4-998a04e53624",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Manager Escalation Approval",
+        "formDescription": "=Issue: {{ $('HTTP Request').item.json.json.complaint_text }}\n\nUrgency: {{ $('HTTP Request').item.json.json.urgency }}\n\nReview the issue above and choose ur decision wisely..!",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        -48
+      ],
+      "id": "19158e83-8d41-478b-b0c1-6194d1e6abfd",
+      "name": "Wait",
+      "webhookId": "676b838f-28fe-46e0-8e5b-1789b31b8ce7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d30a3db5-1088-417b-839e-9ae11478a277",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        976,
+        144
+      ],
+      "id": "8802400c-85e6-482b-aaca-d8ba2b015437",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2028b65-1b9f-424b-b476-0f5339063724",
+              "name": "ALERT_MESSAGE :",
+              "value": "=URGENT ESCALATION: {{ $('HTTP Request').item.json.json.complaint_text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        -64
+      ],
+      "id": "65d32f80-c84b-44d5-b7a5-97c86e18f158",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        624,
+        288
+      ],
+      "id": "406d9103-3bde-4207-84d3-5851302841e0",
+      "name": "No Operation, do nothing"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "379ffe83-c79d-4813-8618-38579211d8a8",
+  "meta": {
+    "instanceId": "08a776581b75b25d69796a4ea4cd4e66f8e45bcddda69320cc7e15bce1cb9519"
+  },
+  "nodeGroups": [],
+  "id": "nQNLqf64f21oh9RT",
+  "tags": []
+}
