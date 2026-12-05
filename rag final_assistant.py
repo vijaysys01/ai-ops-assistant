@@ -45,6 +45,7 @@ Answer the user's question strictly using ONLY the information inside the <conte
 If the answer is not in the context, say: "I could not find that information in the company documents."
 Cite the exact Source file and Page number(s) used in your answer.
 
+
 <context>
 {combined_context}
 </context>
