@@ -93,9 +93,8 @@ def format_docs(docs):
     for doc in docs:
         source = doc.metadata.get("source", "Unknown")
         page = doc.metadata.get("page", "N/A")
-        formatted.append(f"\n{doc.page_content}")
-    return "\n\n".join(formatted)
-
+        formatted.append(f"[Source: {source}, Page: {page}]\n{doc.page_content}")
+    return "\n\n---\n\n".join(formatted)
 
 rag_prompt = ChatPromptTemplate.from_messages([
     (
@@ -103,7 +102,8 @@ rag_prompt = ChatPromptTemplate.from_messages([
         "You are an AI Business Operations Assistant. Answer the question strictly using ONLY "
         "the information inside the <context> tags below. If the answer cannot be found in the "
         "context, say: 'I could not find that information in the company documents.' "
-        "Always cite the Source file and Page number at the end of your answer.\n\n"
+        "Always cite the Source file and Page number at the end of your answer."
+        
         "<context>\n{context}\n</context>"
     ),
     ("human", "{question}")
@@ -180,6 +180,8 @@ def get_tickets(status: Optional[str] = None, urgency: Optional[str] = None):
     conn.close()
 
     tickets_list = [dict(row) for row in rows]
+    for ticket in tickets_list:
+       ticket["requires_immediate_escalation"] = bool(ticket["requires_immediate_escalation"])
     return {
         "total_count": len(tickets_list),
         "tickets": tickets_list
