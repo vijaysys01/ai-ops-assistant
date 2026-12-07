@@ -13,7 +13,6 @@ load_dotenv()
 
 # 1. Initialize FastAPI
 app = FastAPI(title="AI Business Operations Assistant API")
-
 DB_PATH = "operations.db"
 
 
@@ -93,8 +92,8 @@ def format_docs(docs):
     for doc in docs:
         source = doc.metadata.get("source", "Unknown")
         page = doc.metadata.get("page", "N/A")
-        formatted.append(f"\n{doc.page_content}")
-    return "\n\n".join(formatted)
+        formatted.append(f"[Source: {source}, Page: {page}]\n{doc.page_content}")
+    return "\n\n---\n\n".join(formatted)
 
 
 rag_prompt = ChatPromptTemplate.from_messages([
@@ -102,8 +101,9 @@ rag_prompt = ChatPromptTemplate.from_messages([
         "system",
         "You are an AI Business Operations Assistant. Answer the question strictly using ONLY "
         "the information inside the <context> tags below. If the answer cannot be found in the "
-        "context, say: 'I could not find that information in the company documents.' "
-        "Always cite the Source file and Page number at the end of your answer.\n\n"
+        "context, say: 'I could not find that information in the company documents.'and DO NOT include any Source or Page citation. "
+        "Otherwise, end your answer with the exact filename and Page number from the header." 
+        "(e.g., Source: business_operations_policies.pdf, Page 1). \n\n"
         "<context>\n{context}\n</context>"
     ),
     ("human", "{question}")
