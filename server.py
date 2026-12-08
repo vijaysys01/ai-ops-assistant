@@ -95,7 +95,6 @@ def format_docs(docs):
         formatted.append(f"[Source: {source}, Page: {page}]\n{doc.page_content}")
     return "\n\n---\n\n".join(formatted)
 
-
 rag_prompt = ChatPromptTemplate.from_messages([
     (
         "system",
@@ -180,6 +179,8 @@ def get_tickets(status: Optional[str] = None, urgency: Optional[str] = None):
     conn.close()
 
     tickets_list = [dict(row) for row in rows]
+    for ticket in tickets_list:
+       ticket["requires_immediate_escalation"] = bool(ticket["requires_immediate_escalation"])
     return {
         "total_count": len(tickets_list),
         "tickets": tickets_list
