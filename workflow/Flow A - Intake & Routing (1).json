@@ -11,21 +11,6 @@
               "fieldLabel": "complaint_text",
               "fieldType": "textarea",
               "requiredField": true
-            },
-            {
-              "fieldLabel": "urgency",
-              "fieldType": "dropdown",
-              "fieldOptions": {
-                "values": [
-                  {
-                    "option": "low"
-                  },
-                  {
-                    "option": "high"
-                  }
-                ]
-              },
-              "requiredField": true
             }
           ]
         },
@@ -34,27 +19,23 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.6,
       "position": [
-        -272,
-        144
+        -1696,
+        128
       ],
-      "id": "5fd5f9bf-3cbd-4ae6-9538-93c3ebe6dab5",
+      "id": "7d1e4b5c-b8a0-4357-b07d-02510653c2b4",
       "name": "On form submission",
-      "webhookId": "af5ee239-3f39-4cc6-a1c1-720cea933665"
+      "webhookId": "09ecda8d-e5e8-4307-9ff9-3205c2638d59"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://httpbin.org/post",
+        "url": "http://127.0.0.1:8000/analyze-ticket",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
             {
               "name": "complaint_text",
               "value": "={{ $json.complaint_text }}"
-            },
-            {
-              "name": "urgency",
-              "value": "={{ $json.urgency }}"
             }
           ]
         },
@@ -63,10 +44,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        0,
-        144
+        -1424,
+        128
       ],
-      "id": "2c8b27ad-18c7-4ce4-bcc8-988635078121",
+      "id": "7bc10aa3-21de-4b8c-b537-d5b21c565dfe",
       "name": "HTTP Request"
     },
     {
@@ -81,8 +62,8 @@
           "conditions": [
             {
               "id": "b3e6fc39-d22d-40e8-a620-656380c61932",
-              "leftValue": "={{ $json.json.urgency }}",
-              "rightValue": "=high",
+              "leftValue": "={{ $json.urgency }}",
+              "rightValue": "=High",
               "operator": {
                 "type": "string",
                 "operation": "equals"
@@ -96,17 +77,17 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        256,
-        144
+        -1168,
+        128
       ],
-      "id": "f09847a5-14d8-4969-a5b4-998a04e53624",
+      "id": "cd570da7-39f4-47bb-894a-4684fc9c2e75",
       "name": "If"
     },
     {
       "parameters": {
         "resume": "form",
         "formTitle": "Manager Escalation Approval",
-        "formDescription": "=Issue: {{ $('HTTP Request').item.json.json.complaint_text }}\n\nUrgency: {{ $('HTTP Request').item.json.json.urgency }}\n\nReview the issue above and choose ur decision wisely..!",
+        "formDescription": "=Issue: {{ $('HTTP Request').item.json.summary }}\n\nUrgency: {{ $('HTTP Request').item.json.urgency }}\n\n\"Select Approve to dispatch an urgent escalation alert, or Reject to close.\"",
         "formFields": {
           "values": [
             {
@@ -131,10 +112,10 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        624,
-        -48
+        -800,
+        -64
       ],
-      "id": "19158e83-8d41-478b-b0c1-6194d1e6abfd",
+      "id": "a2d7637d-df34-42a5-9ecf-14c0acd5817c",
       "name": "Wait",
       "webhookId": "676b838f-28fe-46e0-8e5b-1789b31b8ce7"
     },
@@ -165,10 +146,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        976,
-        144
+        -448,
+        128
       ],
-      "id": "8802400c-85e6-482b-aaca-d8ba2b015437",
+      "id": "79d1a8fa-3b04-484c-9015-938a0de37e22",
       "name": "If1"
     },
     {
@@ -178,7 +159,7 @@
             {
               "id": "a2028b65-1b9f-424b-b476-0f5339063724",
               "name": "ALERT_MESSAGE :",
-              "value": "=URGENT ESCALATION: {{ $('HTTP Request').item.json.json.complaint_text }}",
+              "value": "=URGENT ESCALATION (Ticket #{{ $('HTTP Request').item.json.ticket_id }} - {{ $('HTTP Request').item.json.department }}): {{ $('HTTP Request').item.json.summary }}",
               "type": "string"
             }
           ]
@@ -188,10 +169,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1200,
-        -64
+        -224,
+        -80
       ],
-      "id": "65d32f80-c84b-44d5-b7a5-97c86e18f158",
+      "id": "6a6835ae-8105-4103-b5bb-7b5f5c23d87e",
       "name": "Edit Fields"
     },
     {
@@ -199,11 +180,35 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        624,
-        288
+        -800,
+        272
       ],
-      "id": "406d9103-3bde-4207-84d3-5851302841e0",
+      "id": "3ebea241-5df1-47c1-8936-c1e176b84fa7",
       "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://127.0.0.1:8000/tickets/{{ $('HTTP Request').item.json.ticket_id }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "Escalated"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -112,
+        -80
+      ],
+      "id": "cdbddb30-d48e-42e6-a312-cb88e23102cb",
+      "name": "HTTP Request1"
     }
   ],
   "pinData": {},
@@ -276,18 +281,30 @@
           }
         ]
       ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "versionId": "379ffe83-c79d-4813-8618-38579211d8a8",
+  "versionId": "d4684b6e-a633-461d-baad-adce377c77c9",
   "meta": {
-    "instanceId": "08a776581b75b25d69796a4ea4cd4e66f8e45bcddda69320cc7e15bce1cb9519"
+    "instanceId": "83ff156dd367ee5c6c8dad83216b30d3dca9160fe61db4ed7b1e251cff369197"
   },
   "nodeGroups": [],
-  "id": "nQNLqf64f21oh9RT",
+  "id": "wKbRhfopBJZNAD2x",
   "tags": []
 }
