@@ -12,7 +12,7 @@ from fastapi import FastAPI, HTTPException
 load_dotenv()
 
 # 1. Initialize FastAPI
-app = FastAPI(title="AI Business Operations Assistant API")
+app = FastAPI(title="AI-powered Business Operations Assistant")
 DB_PATH = "operations.db"
 
 
