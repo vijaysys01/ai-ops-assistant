@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 # 1. Load environment variables (including MANAGER_PIN)
 load_dotenv()
 API_BASE_URL = "http://127.0.0.1:8000"
+N8N_WEBHOOK_URL = "http://localhost:5678/webhook/submit-complaint"
 MANAGER_PIN = os.getenv("MANAGER_PIN")
 
 st.set_page_config(page_title="AI Business Operations Assistant", layout="wide")
@@ -24,7 +25,7 @@ with st.sidebar:
         health = requests.get(f"{API_BASE_URL}/", timeout=2).json()
         st.success(f"FastAPI Backend: {health.get('status', 'online').upper()}")
     except Exception:
-        st.error("FastAPI Backend: OFFLINE (Run: python -m uvicorn main:app --reload)")
+        st.error("FastAPI Backend: OFFLINE (Run: python -m uvicorn server:app --reload)")
 
     if st.button("Clear Policy Chat History", use_container_width=True):
         st.session_state.chat_history = []
@@ -37,7 +38,7 @@ with st.sidebar:
 
 # 4. Two Role-Separated Tabs
 tab_user, tab_manager = st.tabs([
-    "Customer & Employee Portal (Flow B + Ticket Intake)",
+    "Customer & Employee Portal (Ask policy + Ticket Intake)",
     "Manager Operations Console (Restricted)"
 ])
 
@@ -97,21 +98,21 @@ with tab_user:
                 if not complaint_text.strip():
                     st.warning("Please enter your complaint details before submitting.")
                 else:
-                    with st.spinner("Analyzing and logging your ticket..."):
+                    with st.spinner("Sending complaint to n8n automation pipeline..."):
                         try:
                             resp = requests.post(
-                                f"{API_BASE_URL}/analyze-ticket",
+                                N8N_WEBHOOK_URL,
                                 json={"complaint_text": complaint_text},
                                 timeout=30
                             )
                             resp.raise_for_status()
-                            ticket_data = resp.json()
-                            st.success(f"Ticket #{ticket_data['ticket_id']} submitted successfully!")
-                            st.write(f"**Summary:** {ticket_data['summary']}")
-                            st.write(f"**Assigned Department:** {ticket_data['department']}")
-                            st.write(f"**Priority:** {ticket_data['urgency']}")
+                            st.success("Complaint submitted !")
+                            st.info(
+                                "n8n is now analyzing the ticket via Gemini, logging it to SQLite, "
+                                "and routing High-urgency tickets for manager approval."
+                            )
                         except Exception as e:
-                            st.error(f"Failed to submit complaint: {e}")
+                            st.error(f"Failed to trigger n8n Webhook: {e}")
 
 # =====================================================================
 # TAB 2: MANAGER OPERATIONS CONSOLE (PIN-Protected RBAC Gate)
@@ -132,7 +133,7 @@ with tab_manager:
                 else:
                     st.error("Invalid Manager PIN. Access denied.")
     else:
-        st.subheader("Live Operations Ticket Board (`operations.db`)")
+        st.subheader("Live Operations Ticket Board")
 
         f1, f2 = st.columns(2)
         with f1:
@@ -174,7 +175,7 @@ with tab_manager:
                             timeout=10
                         )
                         if patch_resp.status_code == 200:
-                            st.success(f"Ticket #{selected_id} updated to {new_status}")
+                            st.toast(f"Ticket #{selected_id} updated to {new_status}")
                             st.rerun()
             else:
                 st.info("No tickets match the selected filters.")
