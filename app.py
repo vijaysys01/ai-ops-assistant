@@ -108,8 +108,8 @@ with tab_user:
                             resp.raise_for_status()
                             st.success("Complaint submitted !")
                             st.info(
-                                "n8n is now analyzing the ticket via Gemini, logging it to SQLite, "
-                                "and routing High-urgency tickets for manager approval."
+                                "Thank you! Your support request has been received and logged."
+                                "Our operations team will review it shortly."
                             )
                         except Exception as e:
                             st.error(f"Failed to trigger n8n Webhook: {e}")
@@ -130,11 +130,14 @@ with tab_manager:
                 if entered_pin == MANAGER_PIN:
                     st.session_state.manager_authenticated = True
                     st.rerun()
+                    
                 else:
                     st.error("Invalid Manager PIN. Access denied.")
     else:
         st.subheader("Live Operations Ticket Board")
-
+        if st.button("Refresh Live Board"):
+            st.rerun()
+    
         f1, f2 = st.columns(2)
         with f1:
             status_filter = st.selectbox("Filter by Status", ["All", "Open", "Escalated", "Resolved", "Rejected"])
