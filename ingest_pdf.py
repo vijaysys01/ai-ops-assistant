@@ -25,7 +25,7 @@ def split_text_into_chunks(text, chunk_size=500, overlap=100):
 
 
 # 2. List your real project PDF files (place them in your project folder or `docs/`)
-pdf_files = ["Business Operations Policies & SOPs.pdf","Employee IT Security & Vendor Onboarding SOP.pdf"]
+pdf_files = ["Business Operations Policies & SOPs.pdf","Employee IT Security & Vendor Onboarding SOP.pdf","Customer Refund, Return & Cancellation Policy.pdf"]
 
 for pdf_filename in pdf_files:
     if not os.path.exists(pdf_filename):
