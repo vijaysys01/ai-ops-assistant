@@ -1,0 +1,515 @@
+{
+  "name": "Flow A - Intake & Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Customer Complaint Intake",
+        "formDescription": "Submit an operational issue or customer complaint",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "complaint_text",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -1472,
+        208
+      ],
+      "id": "06fc543d-f9f5-4468-8947-5a9e81c018db",
+      "name": "On form submission",
+      "webhookId": "628880b7-6a4b-4f8d-b2cf-2792d9fe2cd7"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/analyze-ticket",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "complaint_text",
+              "value": "={{ $json.body?.complaint_text ?? $json.complaint_text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -1200,
+        208
+      ],
+      "id": "558da20e-0b2e-41a8-b87d-0425ca622ae5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b3e6fc39-d22d-40e8-a620-656380c61932",
+              "leftValue": "={{ $json.urgency }}",
+              "rightValue": "=High",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -944,
+        208
+      ],
+      "id": "ec40ab7b-1a3c-4bc0-8bfb-4bc393791c5b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Manager Escalation Approval",
+        "formDescription": "=Issue: {{ $('HTTP Request').item.json.summary }}\n\nUrgency: {{ $('HTTP Request').item.json.urgency }}\n\n\"Select Approve to dispatch an urgent escalation alert, or Reject to close.\"",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -544,
+        -16
+      ],
+      "id": "b43898c3-13dc-44e1-860c-10b78d194494",
+      "name": "Wait",
+      "webhookId": "676b838f-28fe-46e0-8e5b-1789b31b8ce7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d30a3db5-1088-417b-839e-9ae11478a277",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -240,
+        160
+      ],
+      "id": "92187a93-9957-4de1-bb1a-76cc85527c77",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2028b65-1b9f-424b-b476-0f5339063724",
+              "name": "ALERT_MESSAGE:",
+              "value": "=URGENT ESCALATION (Ticket #{{ $('HTTP Request').item.json.ticket_id }} - {{ $('HTTP Request').item.json.department }}): {{ $('HTTP Request').item.json.summary }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3cecbcc5-eae0-4b98-8181-ec9ec1488f08",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        352
+      ],
+      "id": "6f07ebfb-fc79-449b-bbd7-9642355b4b2c",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://127.0.0.1:8000/tickets/{{ $('HTTP Request').item.json.ticket_id }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "Escalated"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "id": "729141a9-928b-4da0-bfce-a5c640c85e65",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "submit-complaint",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1488,
+        432
+      ],
+      "id": "45880057-8402-4350-aa2b-2ca93d6235f1",
+      "name": "Webhook",
+      "webhookId": "71fdc11d-2cbf-4a6e-84c3-0706ba8c7496"
+    },
+    {
+      "parameters": {
+        "sendTo": "vijayrp35@gmail.com",
+        "subject": "=URGENT ESCALATION: Ticket #{{ $('HTTP Request').item.json.ticket_id }} ({{ $('HTTP Request').item.json.department }})",
+        "emailType": "text",
+        "message": "=An urgent customer complaint requires manager review and sign-off:\n\nTicket ID: #{{ $('HTTP Request').item.json.ticket_id }}\nDepartment: {{ $('HTTP Request').item.json.department }}\nUrgency: {{ $('HTTP Request').item.json.urgency }}\nSummary: {{ $('HTTP Request').item.json.summary }}\n\nClick the link below to Approve or Reject this escalation:\n{{ $execution.resumeUrl }}",
+        "options": {
+          "senderName": "AI Operations Assistant"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -720,
+        80
+      ],
+      "id": "d18c31c1-b796-4dc8-80a6-99efe709f0dc",
+      "name": "Send a message",
+      "webhookId": "e6bdc04c-62bd-470a-a57e-0d96938183e3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3oVsT45vJ1un72mT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://127.0.0.1:8000/tickets/{{ $('HTTP Request').item.json.ticket_id }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "Rejected"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        0,
+        304
+      ],
+      "id": "826c6f1e-e071-4556-9087-b625e02a0a15",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "sendTo": "vijayrp35@gmail.com",
+        "subject": "=[ESCALATED] Ticket #{{ $('HTTP Request').item.json.ticket_id }} - {{ $('HTTP Request').item.json.department }}",
+        "emailType": "text",
+        "message": "=Manager has APPROVED escalation for this ticket \n{{ $('Edit Fields').item.json['ALERT_MESSAGE:'] }}  Please prioritize this issue immediately.\n\nOnce this issue is fixed, click the link below to mark the ticket as Resolved:\n\n{{ $execution.resumeUrl\n}}\n",
+        "options": {
+          "senderName": "Operations Escalation Desk"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        0
+      ],
+      "id": "80e20586-4aa7-4b07-a3d2-1bc5a06f6c23",
+      "name": "Send a message1",
+      "webhookId": "5c555708-9e2d-4cf6-97fa-fad06a5b1572",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "3oVsT45vJ1un72mT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Resolve Escalated Ticket",
+        "formDescription": "confirm once the escalated issue has been resolved.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "resolution_status",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Resolved"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        688,
+        0
+      ],
+      "id": "45f7b299-668e-4f15-b519-f50c341cb618",
+      "name": "Wait1",
+      "webhookId": "971c30df-d700-439c-8872-781a7f0b9215"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://127.0.0.1:8000/tickets/{{ $('HTTP Request').item.json.ticket_id }}",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "Resolved"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        912,
+        0
+      ],
+      "id": "540dce7f-d7fe-4593-ac46-c034bab67afa",
+      "name": "HTTP Request3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "59a26d57-8182-46f5-86de-985ca6bcf76b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "08a776581b75b25d69796a4ea4cd4e66f8e45bcddda69320cc7e15bce1cb9519"
+  },
+  "nodeGroups": [],
+  "id": "1Ywu7zGqICO9Y7hU",
+  "tags": []
+}
