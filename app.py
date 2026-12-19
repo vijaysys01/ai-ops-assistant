@@ -10,6 +10,16 @@ N8N_WEBHOOK_URL = "http://localhost:5678/webhook/submit-complaint"
 MANAGER_PIN = os.getenv("MANAGER_PIN")
 
 st.set_page_config(page_title="AI Business Operations Assistant", layout="wide")
+st.markdown(
+    """
+    <style>
+    [data-testid="stHeaderActionElements"] {
+        display: none;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 st.title("AI-Powered Business Operations Assistant")
 
 # 2. Initialize session state variables for chat memory and manager authentication
@@ -134,7 +144,7 @@ with tab_manager:
                 else:
                     st.error("Invalid Manager PIN. Access denied.")
     else:
-        st.subheader("Live Operations Ticket Board")
+        st.subheader("Live Operations Ticket Board",anchor=False)
         if st.button("Refresh Live Board"):
             st.rerun()
     
