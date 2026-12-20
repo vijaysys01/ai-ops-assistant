@@ -117,7 +117,7 @@ This project solves both problems in a single automated architecture with **stri
 ### 1. Clone the Repository & Install Dependencies
 ```bash
 git clone https://github.com/<vijaysys01>/<ai-ops-assistant>.git
-cd <your-repo-name>
+cd <ai-ops-assistant>
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -172,7 +172,7 @@ Open `http://localhost:8501` in your browser.
 ## 📁 Project Structure
 
 ```text
-python-api-trial/
+ai-ops-assistant/
 ├── .streamlit/
 │   └── config.toml            # Hides Deploy button for clean UI
 ├── workflow/                  # Exported n8n Flow A & Flow B JSON backups
