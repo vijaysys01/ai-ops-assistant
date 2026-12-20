@@ -3,31 +3,6 @@
   "nodes": [
     {
       "parameters": {
-        "formTitle": "Customer Complaint Intake",
-        "formDescription": "Submit an operational issue or customer complaint",
-        "formFields": {
-          "values": [
-            {
-              "fieldLabel": "complaint_text",
-              "fieldType": "textarea",
-              "requiredField": true
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.formTrigger",
-      "typeVersion": 2.6,
-      "position": [
-        -1472,
-        208
-      ],
-      "id": "06fc543d-f9f5-4468-8947-5a9e81c018db",
-      "name": "On form submission",
-      "webhookId": "628880b7-6a4b-4f8d-b2cf-2792d9fe2cd7"
-    },
-    {
-      "parameters": {
         "method": "POST",
         "url": "http://127.0.0.1:8000/analyze-ticket",
         "sendBody": true,
@@ -44,8 +19,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -1200,
-        208
+        -1264,
+        224
       ],
       "id": "558da20e-0b2e-41a8-b87d-0425ca622ae5",
       "name": "HTTP Request"
@@ -77,8 +52,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -944,
-        208
+        -992,
+        224
       ],
       "id": "ec40ab7b-1a3c-4bc0-8bfb-4bc393791c5b",
       "name": "If"
@@ -112,8 +87,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        -544,
-        -16
+        -496,
+        0
       ],
       "id": "b43898c3-13dc-44e1-860c-10b78d194494",
       "name": "Wait",
@@ -180,7 +155,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        -544,
+        -496,
         352
       ],
       "id": "6f07ebfb-fc79-449b-bbd7-9642355b4b2c",
@@ -219,8 +194,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        -1488,
-        432
+        -1584,
+        224
       ],
       "id": "45880057-8402-4350-aa2b-2ca93d6235f1",
       "name": "Webhook",
@@ -239,8 +214,8 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        -720,
-        80
+        -768,
+        0
       ],
       "id": "d18c31c1-b796-4dc8-80a6-99efe709f0dc",
       "name": "Send a message",
@@ -362,17 +337,6 @@
   ],
   "pinData": {},
   "connections": {
-    "On form submission": {
-      "main": [
-        [
-          {
-            "node": "HTTP Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "HTTP Request": {
       "main": [
         [
@@ -504,7 +468,7 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "59a26d57-8182-46f5-86de-985ca6bcf76b",
+  "versionId": "2b456266-bd6c-4b70-869f-bb3ce0aa6452",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "08a776581b75b25d69796a4ea4cd4e66f8e45bcddda69320cc7e15bce1cb9519"
