@@ -14,63 +14,56 @@ This project solves both problems in a single automated architecture with **stri
 
 ---
 
-## 🏗️ System Architecture
+## System Architecture
+```mermaid
 
-```text
-                       ┌─────────────────────────────────────────────┐
-                       │         Streamlit Unified Portal            │
-                       │  Tab 1: Customer & Employee Portal          │
-                       │  Tab 2: Manager Operations Console (PIN)    │
-                       └──────────┬───────────────────────┬──────────┘
-                                  │                       │
-                    (Flow A: POST Complaint)   (Flow B: POST /ask-policy)
-                                  │                       │
-                                  ▼                       ▼
-               ┌─────────────────────────┐     ┌─────────────────────────┐
-               │      n8n Flow A         │     │     FastAPI Backend     │
-               │ Webhook -> HTTP POST -> │────▶│       (server.py)         │
-               │ IF (urgency == High?)   │     │                         │
-               └──────────┬──────────────┘     │ • Gemini 3.5 Flash Lite │
-                          │ (True)             │ • Pydantic Validation   │
-                          ▼                    │ • ChromaDB RAG (k=3)    │
-               ┌──────────────────────────┐    │ • SQLite (operations.db)│
-               │  Human-in-the-Loop Gate  │    └──────────┬──────────────┘
-               │ • Gmail #1 (Manager Link)│               │
-               │ • Wait (Approve/Reject)  │               │
-               │ • PATCH -> Escalated /   │               │
-               │            Rejected      │               │
-               │ • Gmail #2 (Employee     │               │
-               │   Escalation Alert)      │               │
-               │ • Wait1 (Employee Clicks │               │
-               │   "Resolved")            │               │
-               │ • PATCH /tickets/{id} -> │               │
-               │   status: "Resolved"     │               │
-               └──────────────────────────┘               │
-                                                          ▼
-                                            ┌───────────────────────────┐
-                                            │   ChromaDB  |   SQLite    │
-                                            │ (PDF SOPs)  | (Tickets)   │
-                                            └───────────────────────────┘
+flowchart TD
+    UI["Streamlit Portal (app.py)<br/>Tab 1: Policy & Intake<br/>Tab 2: Manager Console"]
 
+    UI -->|"Flow A: Complaint"| N8N["n8n Flow A (Webhook)<br/>IF High Urgency?"]
+    UI -->|"Flow B: /ask-policy"| API["FastAPI (main.py)<br/>Gemini • Pydantic • RAG"]
+
+    N8N -->|"POST /analyze-ticket"| API
+    API -->|"Saved as 'Open'"| DB[("SQLite | ChromaDB")]
+
+    N8N -->|"False (Low/Med)"| DONE["Logged as 'Open'"]
+    N8N -->|"True (High)"| G1["Gmail #1: Manager Alert"]
+
+    G1 --> W1["Wait (Approve / Reject)"]
+    W1 --> IF1{"Approved?"}
+
+    IF1 -->|"False"| PR["PATCH → 'Rejected'"]
+    PR --> DB
+
+    IF1 -->|"True"| PE["PATCH → 'Escalated'"]
+    PE --> DB
+    PE --> G2["Gmail #2: Employee Alert"]
+    G2 --> W2["Wait1 (Resolved)"]
+    W2 --> PRES["PATCH → 'Resolved'"]
+    PRES --> DB
+
+```
+
+
+    
 ### Core Flows
-* **Flow A — Automated Operations & Complaint Triage:**
-  1. Customer submits a complaint via Streamlit Tab 1 
+- **Flow A — Automated Operations & Complaint Triage:**
+  1. Customer submits a complaint via Streamlit Tab 1.
   2. n8n catches the webhook and calls `POST /analyze-ticket` on FastAPI.
   3. **Gemini + Pydantic** extracts structured JSON (`summary`, `urgency`, `department`, `requires_immediate_escalation`) and inserts the ticket into **SQLite** with status `Open`.
   4. n8n inspects `urgency == "High"`:
-     * **Low / Medium:** Workflow ends cleanly (safely logged in SQLite).
-     * **High:** Sends a **Gmail OAuth escalation email** with a unique `{{ $execution.resumeUrl }}` approval link and pauses at a `Wait` node.
+     - **Low / Medium:** Workflow ends cleanly (safely logged in SQLite).
+     - **High:** Sends a **Gmail OAuth escalation email** with a unique `{{ $execution.resumeUrl }}` approval link and pauses at a `Wait` node.
   5. **Manager Approval & Employee Resolution Loop:**
-     * **Reject:** Calls `PATCH /tickets/{id}` to update SQLite status to **`Rejected`** and stops safely.
-     * **Approve:** Calls `PATCH /tickets/{id}` to set status to **`Escalated`**, then sends a second **Gmail alert (`Send a message1`)** to the assigned employee containing the formatted escalation details and a `{{ $execution.resumeUrl }}` link.
-     * **Employee Resolution (`Wait1` → `PATCH`):** The workflow pauses at **`Wait1`** until the employee finishes fixing the issue and clicks **Resolved** via that link. Once resumed, n8n sends `PATCH /tickets/{id}` with `{"status": "Resolved"}` to close the ticket in SQLite.
+     - **Reject:** Calls `PATCH /tickets/{id}` to update SQLite status to **`Rejected`** and stops safely.
+     - **Approve:** Calls `PATCH /tickets/{id}` to set status to **`Escalated`**, then sends a second **Gmail alert (`Send a message1`)** to the assigned employee containing the formatted escalation details and a `{{ $execution.resumeUrl }}` link.
+     - **Employee Resolution (`Wait1` → `PATCH`):** The workflow pauses at **`Wait1`** until the employee finishes fixing the issue and clicks **Resolved** via that link. Once resumed, n8n sends `PATCH /tickets/{id}` with `{"status": "Resolved"}` to close the ticket in SQLite.
 
-      
-* **Flow B — Self-Service Policy & SOP Assistant (RAG):**
-  * Users ask questions about company policies, refunds, or SLAs.
-  * FastAPI retrieves the top-3 semantically similar PDF chunks from **ChromaDB** (`gemini-embedding-001`) and injects them inside `<context>` delimiters with strict grounding rules.
-  * Returns a concise answer with **exact source filename and page number citations** (or safely refuses out-of-scope questions).
-
+- **Flow B — Self-Service Policy & SOP Assistant (RAG):**
+  - Users ask questions about company policies, refunds, or SLAs.
+  - FastAPI retrieves the top-3 semantically similar PDF chunks from **ChromaDB** (`gemini-embedding-001`) and injects them inside `<context>` delimiters with strict grounding rules.
+  - Returns a concise answer with **exact source filename and page number citations** (or safely refuses out-of-scope questions).
+'''
 ---
 
 ## 🛠️ Tech Stack
@@ -78,7 +71,7 @@ This project solves both problems in a single automated architecture with **stri
 | Layer | Technology |
 | :--- | :--- |
 | **LLM & Embeddings** | Google Gemini (`gemini-3.5-flash-lite`, `gemini-embedding-001`) |
-| **AI & RAG Framework.** | LangChain (`langchain-core`, `langchain-google-genai`, `langchain-chroma`) |
+| **AI & RAG Framework** | LangChain (`langchain-core`, `langchain-google-genai`, `langchain-chroma`) |
 | **Validation** | Pydantic (`BaseModel`, `Literal`, `Field`) |
 | **Vector Database** | ChromaDB (`PersistentClient` with page-level PDF metadata) |
 | **Relational Database** | SQLite (`operations.db` — ticket lifecycle persistence) |
@@ -90,11 +83,11 @@ This project solves both problems in a single automated architecture with **stri
 
 ## ✨ Key Features
 
-* **Closed-Loop 4-Status Ticket Lifecycle:** Tracks `Open` → `Escalated` / `Rejected` → `Resolved` across n8n, Gmail, FastAPI, Streamlit, and SQLite.
-* **Grounded Anti-Hallucination RAG:** Enforces `<context>` XML delimiters, chunk overlap (`chunk_size=500`, `overlap=100`), and exact source/page citations.
-* **Role-Based Manager Console:** Protected by PIN authentication inside Streamlit Tab 2, with live status filters and ticket visibility.
-* **Least-Privilege Gmail OAuth:** Uses scoped send-only permissions (`Manage drafts and send emails`) for automated escalation alerts without exposing inbox contents.
-* **Decoupled Architecture:** Frontend, workflow engine, API server, vector store, and SQL database operate cleanly as separate layers.
+- **Closed-Loop 4-Status Ticket Lifecycle:** Tracks `Open` → `Escalated` / `Rejected` → `Resolved` across n8n, Gmail, FastAPI, Streamlit, and SQLite.
+- **Grounded Anti-Hallucination RAG:** Enforces `<context>` XML delimiters, chunk overlap (`chunk_size=500`, `overlap=100`), and exact source/page citations.
+- **Role-Based Manager Console:** Protected by PIN authentication inside Streamlit Tab 2, with live status filters and ticket visibility.
+- **Least-Privilege Gmail OAuth:** Uses scoped send-only permissions (`Manage drafts and send emails`) for automated escalation alerts without exposing inbox contents.
+- **Decoupled Architecture:** Frontend, workflow engine, API server, vector store, and SQL database operate cleanly as separate layers.
 
 ---
 
@@ -111,6 +104,17 @@ This project solves both problems in a single automated architecture with **stri
 | ![n8n Flow A](assets/n8n_flow_a.png) | ![Gmail Alert](assets/gmail_escalation.png) |
 
 ---
+
+## ⚙️ Local Setup Instructions
+
+### 1. Clone the Repository & Install Dependencies
+```bash
+git clone [https://github.com/vijaysys01/ai-ops-assistant.git](https://github.com/vijaysys01/ai-ops-assistant.git)
+cd ai-ops-assistant
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
 
 ## ⚙️ Local Setup Instructions
 
