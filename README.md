@@ -16,31 +16,19 @@ This project solves both problems in a single automated architecture with **stri
 
 ## System Architecture
 ```mermaid
-
 flowchart TD
-    UI["Streamlit Portal (app.py)<br/>Tab 1: Policy & Intake<br/>Tab 2: Manager Console"]
+    UI["Streamlit unified Portal (app.py)<br/>Tab 1: Customer &
+Employee Portal • Tab 2: Manager Console(pin)"]
+    UI -->|"Flow A: post/Complaint"| N8N["n8n Flow A (Webhook)<br/>POST /analyze-ticket → IF Urgency == high?"]
+    UI -->|"Flow B: post/ask-policy"| API["FastAPI Backend (server.py)<br/>Gemini 3.5 flash lite • Pydantic •chromaDB RAG (k=3) • SQLite"]
 
-    UI -->|"Flow A: Complaint"| N8N["n8n Flow A (Webhook)<br/>IF High Urgency?"]
-    UI -->|"Flow B: /ask-policy"| API["FastAPI (main.py)<br/>Gemini • Pydantic • RAG"]
+    N8N -->|"POST"| API
+    API -->|"ALL tickets saved as 'Open'"| DB[("SQLite (operations.db)<br/>ChromaDB (PDF SOPs)")]
 
-    N8N -->|"POST /analyze-ticket"| API
-    API -->|"Saved as 'Open'"| DB[("SQLite | ChromaDB")]
+    N8N -->|"False (Low/Med)"| DONE["Done<br/>(Logged as 'Open' in SQLite)"]
+    N8N -->|"True (High)"| HITL["Two-Stage HITL Gate<br/>Gmail #1 (Manager) → Wait → If1:<br/>• Reject → PATCH 'Rejected'<br/>• Approve → PATCH 'Escalated' → Gmail #2 (Employee) → Wait1 → PATCH 'Resolved'"]
+    HITL -->|"PATCH status"| DB
 
-    N8N -->|"False (Low/Med)"| DONE["Logged as 'Open'"]
-    N8N -->|"True (High)"| G1["Gmail #1: Manager Alert"]
-
-    G1 --> W1["Wait (Approve / Reject)"]
-    W1 --> IF1{"Approved?"}
-
-    IF1 -->|"False"| PR["PATCH → 'Rejected'"]
-    PR --> DB
-
-    IF1 -->|"True"| PE["PATCH → 'Escalated'"]
-    PE --> DB
-    PE --> G2["Gmail #2: Employee Alert"]
-    G2 --> W2["Wait1 (Resolved)"]
-    W2 --> PRES["PATCH → 'Resolved'"]
-    PRES --> DB
 
 ```
 
@@ -93,34 +81,24 @@ flowchart TD
 
 ## 📸 Screenshots
 
-*(Replace these paths with your actual screenshots saved inside an `assets/` folder)*
-
 | Streamlit Customer & Policy Portal | Streamlit Manager Console |
 | :---: | :---: |
 | ![Streamlit Portal](assets/streamlit_portal.png) | ![Manager Console](assets/manager_console.png) |
 
-| n8n Flow A (Webhook + Gmail + Wait) | Gmail Escalation Alert |
+| Manager Console — Ticket Database View | n8n Flow A (Webhook + Gmail + Wait) |
 | :---: | :---: |
-| ![n8n Flow A](assets/n8n_flow_a.png) | ![Gmail Alert](assets/gmail_escalation.png) |
+| ![Manager Database View](assets/manager_dashboard.png) | ![n8n Flow A](assets/n8n_flow_a.png) |
 
----
+| Gmail #1: Manager Approval Alert | Gmail #2: Employee Escalation Alert |
+| :---: | :---: |
+| ![Gmail Manager Alert](assets/gmail_escalation.jpeg) | ![Gmail Employee Escalation](assets/gmail_employee_escalation.jpeg) |
 
-## ⚙️ Local Setup Instructions
-
-### 1. Clone the Repository & Install Dependencies
-```bash
-git clone [https://github.com/vijaysys01/ai-ops-assistant.git](https://github.com/vijaysys01/ai-ops-assistant.git)
-cd ai-ops-assistant
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
 
 ## ⚙️ Local Setup Instructions
 
 ### 1. Clone the Repository & Install Dependencies
 ```bash
-git clone https://github.com/<vijaysys01>/<ai-ops-assistant>.git
+git clone https://github.com/<vijaysys01/ai-ops-assistant.git
 cd <ai-ops-assistant>
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
