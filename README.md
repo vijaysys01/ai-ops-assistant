@@ -35,14 +35,14 @@ Employee Portal • Tab 2: Manager Console(pin)"]
 
     
 ### Core Flows
-- **Flow A — Automated Operations & Complaint Triage:**
-  1. Customer submits a complaint via Streamlit Tab 1.
-  2. n8n catches the webhook and calls `POST /analyze-ticket` on FastAPI.
-  3. **Gemini + Pydantic** extracts structured JSON (`summary`, `urgency`, `department`, `requires_immediate_escalation`) and inserts the ticket into **SQLite** with status `Open`.
-  4. n8n inspects `urgency == "High"`:
+**Flow A — Automated Operations & Complaint Triage:**
+1. Customer submits a complaint via Streamlit Tab 1.
+2. n8n catches the webhook and calls `POST /analyze-ticket` on FastAPI.
+3. **Gemini + Pydantic** extracts structured JSON (`summary`, `urgency`, `department`, `requires_immediate_escalation`) and inserts the ticket into **SQLite** with status `Open`.
+4. n8n inspects `urgency == "High"`:
      - **Low / Medium:** Workflow ends cleanly (safely logged in SQLite).
      - **High:** Sends a **Gmail OAuth escalation email** with a unique `{{ $execution.resumeUrl }}` approval link and pauses at a `Wait` node.
-  5. **Manager Approval & Employee Resolution Loop:**
+5. **Manager Approval & Employee Resolution Loop:**
      - **Reject:** Calls `PATCH /tickets/{id}` to update SQLite status to **`Rejected`** and stops safely.
      - **Approve:** Calls `PATCH /tickets/{id}` to set status to **`Escalated`**, then sends a second **Gmail alert (`Send a message1`)** to the assigned employee containing the formatted escalation details and a `{{ $execution.resumeUrl }}` link.
      - **Employee Resolution (`Wait1` → `PATCH`):** The workflow pauses at **`Wait1`** until the employee finishes fixing the issue and clicks **Resolved** via that link. Once resumed, n8n sends `PATCH /tickets/{id}` with `{"status": "Resolved"}` to close the ticket in SQLite.
@@ -51,7 +51,6 @@ Employee Portal • Tab 2: Manager Console(pin)"]
   - Users ask questions about company policies, refunds, or SLAs.
   - FastAPI retrieves the top-3 semantically similar PDF chunks from **ChromaDB** (`gemini-embedding-001`) and injects them inside `<context>` delimiters with strict grounding rules.
   - Returns a concise answer with **exact source filename and page number citations** (or safely refuses out-of-scope questions).
-'''
 ---
 
 ## 🛠️ Tech Stack
