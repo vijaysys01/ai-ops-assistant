@@ -155,15 +155,16 @@ Open `http://localhost:8501` in your browser.
 ```text
 ai-ops-assistant/
 ├── .streamlit/
-│   └── config.toml            # Hides Deploy button for clean UI
-├── workflow/                  # Exported n8n Flow A & Flow B JSON backups
-├── app.py                     # Unified Streamlit Portal (Tab 1 & Tab 2)
-├── server.py                  # FastAPI backend (RAG + Pydantic + SQLite)
-├── ingest_pdf.py              # PDF chunking & ChromaDB embedding script
-├── test_system.py             # System test script
-├── *.pdf                      # Source policy & SOP documents (3 files)
-├── requirements.txt           # Python dependencies
-├── .gitignore                 # Excludes .env, operations.db, chroma_db/
-└── README.md                  # Project documentation
+│   └── config.toml        # Hides Deploy button for clean UI
+├── assets/                # Project screenshots for README
+├── workflow/              # Exported n8n Flow A & Flow B JSON backups
+├── app.py                 # Unified Streamlit Portal (Tab 1 & Tab 2)
+├── server.py              # FastAPI backend (RAG + Pydantic + SQLite)
+├── ingest_pdf.py          # PDF chunking & ChromaDB embedding script
+├── test_system.py         # System test script
+├── *.pdf                  # Source policy & SOP documents (3 files)
+├── requirements.txt       # Python dependencies
+├── .gitignore             # Excludes .env, .venv/, operations.db, chroma_db/
+└── README.md              # Project documentation
 ```
 
