@@ -18,9 +18,9 @@ This project solves both problems in a single automated architecture with **stri
 ```mermaid
 flowchart TD
     UI["Streamlit unified Portal (app.py)<br/>Tab 1: Customer &
-Employee Portal • Tab 2: Manager Console(pin)"]
-    UI -->|"Flow A: post/Complaint"| N8N["n8n Flow A (Webhook)<br/>POST /analyze-ticket → IF Urgency == high?"]
-    UI -->|"Flow B: post/ask-policy"| API["FastAPI Backend (server.py)<br/>Gemini 3.5 flash lite • Pydantic •chromaDB RAG (k=3) • SQLite"]
+Employee Portal • Tab 2: Manager Console (PIN)"]
+    UI -->|"Flow A: POST Complaint"| N8N["n8n Flow A (Webhook)<br/>POST /analyze-ticket → IF Urgency == high?"]
+    UI -->|"Flow B: POST /ask-policy"| API["FastAPI Backend (server.py)<br/>Gemini 3.5 flash lite • Pydantic •ChromaDB RAG (k=3) • SQLite"]
 
     N8N -->|"POST"| API
     API -->|"ALL tickets saved as 'Open'"| DB[("SQLite (operations.db)<br/>ChromaDB (PDF SOPs)")]
@@ -97,8 +97,8 @@ Employee Portal • Tab 2: Manager Console(pin)"]
 
 ### 1. Clone the Repository & Install Dependencies
 ```bash
-git clone https://github.com/<vijaysys01/ai-ops-assistant.git
-cd <ai-ops-assistant>
+git clone https://github.com/vijaysys01/ai-ops-assistant.git
+cd ai-ops-assistant
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -167,4 +167,17 @@ ai-ops-assistant/
 ├── .gitignore             # Excludes .env, .venv/, operations.db, chroma_db/
 └── README.md              # Project documentation
 ```
+## Known Limitations & Future Enhancements
 
+While this MVP implements a complete, closed-loop AI operations pipeline (`Streamlit` → `n8n` → `FastAPI` → `Gemini` → `SQLite` / `ChromaDB` → Two-Stage Gmail HITL), the following limitations are intentionally scoped out for the local demo and represent the planned production roadmap:
+
+### Current Limitations
+- **Local-Only Deployment:** All services (`FastAPI`, `n8n`, and `Streamlit`) run locally on `localhost` without containerization or public HTTPS hosting.
+- **No Duplicate Ticket / Outage Alert Deduplication:** Every submission to `POST /analyze-ticket` inserts a new row into SQLite and triggers a separate Gmail escalation for High-urgency issues—even if multiple users (or a repeat submission) report the exact same outage.
+- **SQLite Concurrency:** Uses a single-file local database (`operations.db`), which is ideal for demos and single-instance prototyping but not designed for high-concurrency multi-user production writes.
+- **Basic Authentication:** The Manager Console relies on a shared environment-based PIN (`MANAGER_PIN`), and FastAPI/webhook endpoints do not currently enforce JWT or API-key authentication.
+
+### Planned Future Enhancements (v2 Roadmap)
+- **Idempotency Keys & Semantic Incident Grouping:** Prevent accidental double-submissions via unique `request_id` keys and group similar `Open`/`Escalated` complaints using `ChromaDB` + `gemini-embedding-001` so every report is still counted in SQLite for impact tracking while only triggering **one** manager escalation alert.
+- **Dynamic Department Routing:** Route Gmail escalations automatically to the corresponding team lead based on Gemini's classified `department` field.
+- **Omnichannel Support (WhatsApp Business API):** Extend n8n Flow B with WhatsApp Business Cloud webhooks for mobile self-service policy Q&A.
