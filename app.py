@@ -35,7 +35,7 @@ with st.sidebar:
         health = requests.get(f"{API_BASE_URL}/", timeout=2).json()
         st.success(f"FastAPI Backend: {health.get('status', 'online').upper()}")
     except Exception:
-        st.error("FastAPI Backend: OFFLINE (Run: python -m uvicorn server:app --reload)")
+        st.error("FastAPI Backend: OFFLINE (Run: uvicorn server:app --reload)")
 
     if st.button("Clear Policy Chat History", use_container_width=True):
         st.session_state.chat_history = []
